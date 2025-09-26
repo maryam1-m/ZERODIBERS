@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Debris Analyzer - Space Debris Analysis System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0c1e 0%, #1a1a3a 50%, #2d2d5f 100%);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated stars background */
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            grid-template-rows: 70px 1fr;
+            min-height: 100vh;
+            position: relative;
+            z-index: 2;
+            gap: 15px;
+            padding: 15px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(64, 224, 255, 0.3);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 25px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.3);
+            height: 70px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            color: #40e0ff;
+        }
+
+        .logo-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #40e0ff;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 15px;
+            background: rgba(64, 255, 64, 0.2);
+            border: 1px solid #40ff40;
+            border-radius: 20px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #40ff40;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .main-screen {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(64, 224, 255, 0.4);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .ai-panel {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen-title {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 18px;
+            color: #40e0ff;
+            text-shadow: 0 0 10px rgba(64, 224, 255, 0.5);
+        }
+
+        .debris-viewport {
+            width: 100%;
+            height: 320px;
+            background: radial-gradient(circle at center, #001122 0%, #000011 100%);
+            border: 2px solid #40e0ff;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .debris-object {
+            position: absolute;
+            background: linear-gradient(45deg, #888, #ddd);
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .debris-object:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 25px rgba(64, 224, 255, 0.8);
+        }
+
+        .scanning-beam {
+            position: absolute;
+            width: 2px;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, #40e0ff, transparent);
+            animation: scan 3s linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes scan {
+            0% { left: 0; }
+            100% { left: 100%; }
+        }
+
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .control-btn {
+            padding: 10px 16px;
+            background: rgba(64, 224, 255, 0.2);
+            border: 1px solid #40e0ff;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .control-btn:hover {
+            background: rgba(64, 224, 255, 0.4);
+            box-shadow: 0 0 20px rgba(64, 224, 255, 0.5);
+        }
+
+        .ai-header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .ai-title {
+            font-size: 1.3rem;
+            color: #ffd700;
+            margin-bottom: 8px;
+        }
+
+        .ai-status {
+            font-size: 0.9rem;
+            color: #40ff40;
+            opacity: 0.8;
+        }
+
+        .analysis-section {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .analysis-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .analysis-item:hover {
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        .analysis-label {
+            font-size: 0.9rem;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .analysis-value {
+            font-size: 1rem;
+            color: white;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #40e0ff, #ffd700);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .decision-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            border: 2px dashed rgba(255, 215, 0, 0.5);
+        }
+
+        .decision-title {
+            text-align: center;
+            font-size: 1.1rem;
+            color: #ffd700;
+            margin-bottom: 12px;
+        }
+
+        .decision-result {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            transition: all 0.5s ease;
+        }
+
+        .useful {
+            background: rgba(64, 255, 64, 0.2);
+            color: #40ff40;
+            border: 2px solid #40ff40;
+        }
+
+        .not-useful {
+            background: rgba(255, 64, 64, 0.2);
+            color: #ff4040;
+            border: 2px solid #ff4040;
+        }
+
+        .analyzing {
+            background: rgba(255, 215, 0, 0.2);
+            color: #ffd700;
+            border: 2px solid #ffd700;
+            animation: analyzing-pulse 1s infinite;
+        }
+
+        @keyframes analyzing-pulse {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+
+        .log-section {
+            margin-top: 12px;
+            max-height: 120px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .log-entry {
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+            color: #40e0ff;
+        }
+
+        .timestamp {
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <span class="logo-icon">🛸</span>
+                <span class="logo-text">Space Debris Analysis System</span>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span>System Online</span>
+            </div>
+        </div>
+
+        <div class="main-screen">
+            <h2 class="screen-title">Scanning & Capture Display</h2>
+            
+            <div class="debris-viewport" id="viewport">
+                <div class="scanning-beam"></div>
+                <!-- Debris objects will be added dynamically -->
+            </div>
+
+            <div class="control-panel">
+                <button class="control-btn" onclick="startScanning()">🔍 Start Scan</button>
+                <button class="control-btn" onclick="captureDebris()">🦾 Capture Debris</button>
+                <button class="control-btn" onclick="resetSystem()">🔄 Reset System</button>
+                <button class="control-btn" onclick="generateNewDebris()">➕ New Debris</button>
+            </div>
+        </div>
+
+        <div class="ai-panel">
+            <div class="ai-header">
+                <h3 class="ai-title">🧠 AI Analysis Engine</h3>
+                <p class="ai-status">Ready for Analysis</p>
+            </div>
+
+            <div class="analysis-section">
+                <div class="analysis-item">
+                    <div class="analysis-label">Detected Material:</div>
+                    <div class="analysis-value" id="material">Awaiting analysis...</div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-label">Size & Mass:</div>
+                    <div class="analysis-value" id="size">Not determined</div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-label">Condition Status:</div>
+                    <div class="analysis-value" id="condition">Unknown</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="conditionProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-label">Economic Value:</div>
+                    <div class="analysis-value" id="value">Under assessment</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="valueProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="decision-panel">
+                <div class="decision-title">AI Decision</div>
+                <div class="decision-result analyzing" id="decision">
+                    🤖 Analyzing...
+                </div>
+            </div>
+
+            <div class="log-section" id="logSection">
+                <div class="log-entry">
+                    <span class="timestamp">[12:34:56]</span> System successfully initialized
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Generate animated stars
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.width = star.style.height = Math.random() * 3 + 'px';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // Debris data arrays
+        const materials = [
+            'High-grade Aluminum', 'Titanium Alloy', 'Magnetic Iron', 'Pure Silicon',
+            'Conductive Copper', 'Carbon Composites', 'Metal Alloys', 'Reinforced Plastics'
+        ];
+
+        const conditions = [
+            'Excellent - No damage', 'Very Good - Minor wear', 'Good - Usable condition',
+            'Fair - Requires processing', 'Poor - Significant damage'
+        ];
+
+        const values = [
+            'Very High - $50,000+', 'High - $25,000-50,000', 'Medium - $10,000-25,000',
+            'Low - $5,000-10,000', 'Minimal - Under $5,000'
+        ];
+
+        let analysisInProgress = false;
+        let debrisCount = 0;
+
+        function addLogEntry(message) {
+            const logSection = document.getElementById('logSection');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="timestamp">[${time}]</span> ${message}`;
+            logSection.appendChild(entry);
+            logSection.scrollTop = logSection.scrollHeight;
+        }
+
+        function generateNewDebris() {
+            const viewport = document.getElementById('viewport');
+            
+            // Clear existing debris
+            const existingDebris = viewport.querySelectorAll('.debris-object');
+            existingDebris.forEach(debris => debris.remove());
+
+            // Generate 3-8 new debris pieces
+            const count = Math.floor(Math.random() * 6) + 3;
+            
+            for (let i = 0; i < count; i++) {
+                const debris = document.createElement('div');
+                debris.className = 'debris-object';
+                debris.style.width = Math.random() * 40 + 20 + 'px';
+                debris.style.height = Math.random() * 40 + 20 + 'px';
+                debris.style.left = Math.random() * 80 + 10 + '%';
+                debris.style.top = Math.random() * 70 + 15 + '%';
+                debris.onclick = () => analyzeDebris(debris);
+                
+                // Random debris appearance
+                const hue = Math.random() * 60 + 180; // Blue-ish tones
+                debris.style.background = `linear-gradient(45deg, hsl(${hue}, 60%, 40%), hsl(${hue}, 80%, 60%))`;
+                
+                viewport.appendChild(debris);
+            }
+            
+            addLogEntry(`Generated ${count} new debris pieces for analysis`);
+        }
+
+        function startScanning() {
+            addLogEntry('Initiating comprehensive debris scan');
+            // Visual scanning effect is already handled by CSS animation
+        }
+
+        function captureDebris() {
+            const debrisObjects = document.querySelectorAll('.debris-object');
+            if (debrisObjects.length > 0) {
+                const randomDebris = debrisObjects[Math.floor(Math.random() * debrisObjects.length)];
+                analyzeDebris(randomDebris);
+            } else {
+                addLogEntry('No debris available for capture');
+            }
+        }
+
+        function analyzeDebris(debrisElement) {
+            if (analysisInProgress) return;
+            
+            analysisInProgress = true;
+            debrisCount++;
+            
+            // Highlight selected debris
+            document.querySelectorAll('.debris-object').forEach(d => d.style.border = 'none');
+            debrisElement.style.border = '3px solid #ffd700';
+            debrisElement.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.8)';
+            
+            addLogEntry(`Starting analysis of debris piece #${debrisCount}`);
+            
+            // Reset decision panel
+            const decision = document.getElementById('decision');
+            decision.className = 'decision-result analyzing';
+            decision.innerHTML = '🤖 Analyzing...';
+            
+            // Simulate analysis process
+            setTimeout(() => {
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                document.getElementById('material').textContent = material;
+                addLogEntry(`Material identified: ${material}`);
+            }, 800);
+            
+            setTimeout(() => {
+                const size = `${(Math.random() * 500 + 100).toFixed(1)} kg - ${(Math.random() * 2 + 0.5).toFixed(1)}m³`;
+                document.getElementById('size').textContent = size;
+                addLogEntry(`Size and mass measurements complete`);
+            }, 1600);
+            
+            setTimeout(() => {
+                const condition = conditions[Math.floor(Math.random() * conditions.length)];
+                const conditionValue = Math.random() * 100;
+                document.getElementById('condition').textContent = condition;
+                document.getElementById('conditionProgress').style.width = conditionValue + '%';
+                addLogEntry(`Condition assessment completed`);
+            }, 2400);
+            
+            setTimeout(() => {
+                const value = values[Math.floor(Math.random() * values.length)];
+                const valuePercent = Math.random() * 100;
+                document.getElementById('value').textContent = value;
+                document.getElementById('valueProgress').style.width = valuePercent + '%';
+                addLogEntry(`Economic value estimation complete`);
+            }, 3200);
+            
+            // Final decision
+            setTimeout(() => {
+                const isUseful = Math.random() > 0.3; // 70% chance of being useful
+                
+                if (isUseful) {
+                    decision.className = 'decision-result useful';
+                    decision.innerHTML = '✅ USEFUL - Send to Recycling';
+                    addLogEntry(`Decision: Debris is valuable and worth processing`);
+                } else {
+                    decision.className = 'decision-result not-useful';
+                    decision.innerHTML = '❌ NOT USEFUL - Laser Fragmentation';
+                    addLogEntry(`Decision: Debris is not economically viable - will be fragmented`);
+                }
+                
+                analysisInProgress = false;
+                
+                // Remove analyzed debris after decision
+                setTimeout(() => {
+                    debrisElement.style.transition = 'all 1s ease';
+                    debrisElement.style.opacity = '0';
+                    debrisElement.style.transform = 'scale(0)';
+                    setTimeout(() => debrisElement.remove(), 1000);
+                }, 2000);
+                
+            }, 4000);
+        }
+
+        function resetSystem() {
+            // Reset all analysis fields
+            document.getElementById('material').textContent = 'Awaiting analysis...';
+            document.getElementById('size').textContent = 'Not determined';
+            document.getElementById('condition').textContent = 'Unknown';
+            document.getElementById('value').textContent = 'Under assessment';
+            document.getElementById('conditionProgress').style.width = '0%';
+            document.getElementById('valueProgress').style.width = '0%';
+            
+            const decision = document.getElementById('decision');
+            decision.className = 'decision-result analyzing';
+            decision.innerHTML = '🤖 Analyzing...';
+            
+            // Clear debris highlighting
+            document.querySelectorAll('.debris-object').forEach(d => {
+                d.style.border = 'none';
+                d.style.boxShadow = '0 0 15px rgba(255,255,255,0.3)';
+            });
+            
+            analysisInProgress = false;
+            addLogEntry('System reset completed');
+        }
+
+        // Initialize the interface
+        createStars();
+        generateNewDebris();
+        
+        // Auto-generate new debris every 30 seconds
+        setInterval(() => {
+            if (!analysisInProgress) {
+                const debrisCount = document.querySelectorAll('.debris-object').length;
+                if (debrisCount < 3) {
+                    generateNewDebris();
+                }
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
